@@ -45,7 +45,9 @@ def handle_scan(raw):
     _last_scan.update(code=invoice, t=now)
     log.info("스캔: %s", invoice)
 
-    if config.KIOSK_SCAN_API:
+    if config.SCANNER_MODE == "listen":
+        result = "HEARD"   # 처리는 키오스크 웹이 한다. 여기서는 찍었다는 사실만 기록
+    elif config.KIOSK_SCAN_API:
         result = scan_with_kiosk_api(invoice)
     else:
         result = scan_with_legacy_api(invoice)
@@ -249,12 +251,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--show", action="store_true", help="모니터에 카메라 화면 표시")
     ap.add_argument("--no-camera", action="store_true", help="스캐너만 테스트")
+    ap.add_argument("--arrival", action="store_true", help="택배 도착 처리만 하기 (스캐너 독점, 카메라 끔)")
     args = ap.parse_args()
+    if args.arrival:
+        config.SCANNER_MODE = "arrival"
+        args.no_camera = True
 
     log.info("스캔 방식: %s / 서버 알림 업로드: %s",
              "키오스크 API(/parcel/kiosk/scan)" if config.KIOSK_SCAN_API else "기존 API(목록 조회 + complete/claim)",
              "켜짐" if config.ALERT_API else "꺼짐")
-    threading.Thread(target=scan_loop, args=(handle_scan,), daemon=True).start()
+    threading.Thread(target=scan_loop, args=(handle_scan, config.SCANNER_MODE != "listen"),
+                     daemon=True).start()
     threading.Thread(target=purge_old_snapshots, daemon=True).start()
     threading.Thread(target=api.keep_alive, daemon=True).start()
     if args.no_camera:

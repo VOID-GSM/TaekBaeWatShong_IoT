@@ -44,6 +44,11 @@ ALERT_PATH = os.getenv("ALERT_PATH", "/parcel/kiosk/alerts")
 SCANNER_DEVICE = os.getenv("SCANNER_DEVICE", "")  # 예: /dev/input/event3
 # "hid"는 넣지 마세요. 키보드·마우스 이름(HID 413d:2107 등)에도 들어가서 엉뚱한 장치를 잡습니다.
 SCANNER_NAME_HINTS = ["barcode", "scanner", "dyscan", "usbkey"]
+# 스캐너를 어떻게 쓸지
+#   listen : 키오스크 웹이 수령 처리에 쓰는 스캐너를 옆에서 듣기만 한다(서버 요청 없음).
+#            방금 찍은 사람을 정상 이용자로 보려는 것이라 웹과 동시에 켜 둘 수 있다.
+#   arrival: 스캐너를 독점해서 도착 처리한다. 켜져 있는 동안 웹은 스캐너를 못 쓴다.
+SCANNER_MODE = os.getenv("SCANNER_MODE", "arrival").strip().lower()
 DUPLICATE_SCAN_SEC = 3.0  # 같은 송장 연속 스캔 무시 시간
 
 # ── 카메라 / AI ────────────────────────────────────────

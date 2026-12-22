@@ -36,13 +36,16 @@ def find_scanner():
     raise RuntimeError(f"스캐너를 못 찾음. 연결된 입력장치: {names} → SCANNER_DEVICE 지정")
 
 
-def scan_loop(on_scan):
-    """바코드 한 줄이 들어올 때마다 on_scan(code) 호출. 장치가 빠지면 재연결."""
+def scan_loop(on_scan, exclusive=True):
+    """바코드 한 줄이 들어올 때마다 on_scan(code) 호출. 장치가 빠지면 재연결.
+    exclusive=False 면 독점하지 않아서 키오스크 웹도 같은 입력을 받는다."""
     while True:
         try:
             dev = find_scanner()
-            dev.grab()
-            log.info("스캐너 연결: %s (%s)", dev.name, dev.path)
+            if exclusive:
+                dev.grab()
+            log.info("스캐너 연결: %s (%s) — %s", dev.name, dev.path,
+                     "도착 처리용으로 독점" if exclusive else "듣기만 함(웹과 같이 사용)")
             buf, shift = [], False
             for ev in dev.read_loop():
                 if ev.type != ecodes.EV_KEY:

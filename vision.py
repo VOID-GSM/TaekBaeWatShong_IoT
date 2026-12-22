@@ -3,7 +3,9 @@
 YOLOv8 포즈 모델은 사람마다 17개 관절 좌표를 주는데, 그중 손목(9, 10번)이
 택배함 영역(ROI) 안에 들어오면 '택배함에 손을 댄 것'으로 봅니다.
 """
+import glob
 import logging
+import os
 import time
 from dataclasses import dataclass, field
 
@@ -27,22 +29,66 @@ class Visit:
     snapshot: np.ndarray | None = field(default=None, repr=False)
 
 
-def open_camera():
-    """라즈베리파이 카메라 모듈 3 (CSI). 없으면 USB 웹캠으로 대체."""
-    try:
-        from picamera2 import Picamera2
-        cam = Picamera2()
-        cam.configure(cam.create_video_configuration(
-            main={"size": config.CAM_SIZE, "format": "RGB888"}))
-        cam.start()
-        time.sleep(1)
-        return lambda: cam.capture_array()  # RGB888 = 실제 BGR 순서
-    except Exception as e:
-        log.warning("picamera2 사용 불가(%s) → cv2.VideoCapture(0)", e)
-        cap = cv2.VideoCapture(0)
+def find_usb_camera() -> str:
+    """USB 웹캠의 /dev/videoN 경로. 카메라 모듈(CSI)은 by-id 목록에 나오지 않는다."""
+    if config.USB_CAMERA_DEVICE:
+        return os.path.realpath(config.USB_CAMERA_DEVICE)
+    found = sorted(glob.glob("/dev/v4l/by-id/usb-*-video-index0"))
+    if not found:
+        raise RuntimeError("USB 웹캠을 못 찾음 → 연결을 확인하거나 .env 의 USB_CAMERA_DEVICE 지정")
+    return os.path.realpath(found[0])
+
+
+def open_usb_camera():
+    """USB 웹캠. 선이 빠지거나 화면이 안 들어오면 다시 연결한다."""
+    def connect():
+        path = find_usb_camera()
+        cap = cv2.VideoCapture(path, cv2.CAP_V4L2)
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, config.CAM_SIZE[0])
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, config.CAM_SIZE[1])
-        return lambda: cap.read()[1]
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)   # 밀린 옛날 화면 대신 최신 화면을 본다
+        if not cap.isOpened():
+            cap.release()
+            raise RuntimeError(f"USB 웹캠을 열 수 없음: {path} (다른 프로그램이 쓰는 중인지 확인)")
+        log.info("USB 웹캠 연결: %s", path)
+        return cap
+
+    cap = connect()
+
+    def grab():
+        nonlocal cap
+        if cap is not None:
+            ok, frame = cap.read()
+            if ok:
+                return frame
+            log.warning("웹캠 화면이 안 들어옴 → 다시 연결")
+            cap.release()
+            cap = None
+        try:
+            cap = connect()
+        except RuntimeError as e:
+            log.warning("%s — 3초 후 재시도", e)
+            time.sleep(3)
+        return None
+
+    return grab
+
+
+def open_csi_camera():
+    """라즈베리파이 카메라 모듈 (CSI)."""
+    from picamera2 import Picamera2
+    cam = Picamera2()
+    cam.configure(cam.create_video_configuration(
+        main={"size": config.CAM_SIZE, "format": "RGB888"}))
+    cam.start()
+    time.sleep(1)
+    return lambda: cam.capture_array()  # RGB888 = 실제 BGR 순서
+
+
+def open_camera():
+    """CAMERA_SOURCE 에 적힌 카메라만 연다(다른 카메라는 키오스크 웹이 쓴다)."""
+    return open_usb_camera() if config.CAMERA_SOURCE == "usb" else open_csi_camera()
 
 
 class BoxWatcher:

@@ -19,7 +19,10 @@ def on_click(event, x, y, *_):
 cv2.namedWindow("calibrate")
 cv2.setMouseCallback("calibrate", on_click)
 while True:
-    img = grab().copy()
+    frame = grab()
+    if frame is None:   # 웹캠이 다시 연결되는 중
+        continue
+    img = frame.copy()
     for p in pts:
         cv2.circle(img, p, 5, (0, 200, 255), -1)
     if len(pts) > 1:

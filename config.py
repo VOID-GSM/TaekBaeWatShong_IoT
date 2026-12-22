@@ -47,6 +47,9 @@ SCANNER_NAME_HINTS = ["barcode", "scanner", "dyscan", "usbkey"]
 DUPLICATE_SCAN_SEC = 3.0  # 같은 송장 연속 스캔 무시 시간
 
 # ── 카메라 / AI ────────────────────────────────────────
+# 택배함 감시에 쓸 카메라: "usb"(USB 웹캠) / "csi"(카메라 모듈)
+CAMERA_SOURCE = os.getenv("CAMERA_SOURCE", "usb").strip().lower()
+USB_CAMERA_DEVICE = os.getenv("USB_CAMERA_DEVICE", "")  # 비우면 자동. 예: /dev/video1
 CAM_SIZE = (640, 480)
 MODEL_PATH = os.getenv("MODEL_PATH", "yolov8n-pose.pt")  # NCNN 변환 시 "yolov8n-pose_ncnn_model"
 MODEL_IMGSZ = 320

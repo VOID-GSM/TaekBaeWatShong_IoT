@@ -29,6 +29,7 @@ python -m evdev.evtest            # 스캐너가 어떤 이름/event 번호인�
 python main.py --no-camera        # 1) 스캐너 + API만 테스트
 python calibrate.py               # 2) 택배함 영역 클릭 → BOX_ROI 를 config.py에
 python main.py --show             # 3) 화면 보면서 전체 테스트
+python main.py --view             #    노트북 브라우저로 보기: 노트북에서 ssh -L 8090:localhost:8090 user12@<파이 주소> 후 http://localhost:8090
 python main.py                    # 4) 실운영 (systemd 등록 추천)
 ```
 

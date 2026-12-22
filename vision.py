@@ -172,7 +172,7 @@ class BoxWatcher:
             self.on_visit_end(v)
         return res
 
-    def run(self, show=False):
+    def run(self, show=False, viewer=None):
         grab = open_camera()
         while True:
             frame = grab()
@@ -180,9 +180,14 @@ class BoxWatcher:
                 time.sleep(0.1)
                 continue
             res = self.step(frame)
+            watched = viewer is not None and viewer.watching
+            if not (show or watched):
+                continue
+            img = res.plot()
+            cv2.polylines(img, [self.roi], True, (0, 200, 255), 2)
+            if watched:
+                viewer.push(img)
             if show:
-                img = res.plot()
-                cv2.polylines(img, [self.roi], True, (0, 200, 255), 2)
                 cv2.imshow("parcel-box", img)
                 if cv2.waitKey(1) == 27:
                     break

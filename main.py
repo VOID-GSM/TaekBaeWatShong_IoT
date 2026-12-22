@@ -20,6 +20,7 @@ import config
 from api_client import ApiError, ParcelApi, normalize_invoice
 from scanner import scan_loop
 from speaker import Speaker
+from viewer import Viewer
 from vision import BoxWatcher, Visit
 
 logging.basicConfig(level=logging.INFO,
@@ -250,6 +251,7 @@ def purge_old_snapshots():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--show", action="store_true", help="모니터에 카메라 화면 표시")
+    ap.add_argument("--view", action="store_true", help="노트북 브라우저로 카메라 화면 보기 (SSH 터널 필요)")
     ap.add_argument("--no-camera", action="store_true", help="스캐너만 테스트")
     ap.add_argument("--arrival", action="store_true", help="택배 도착 처리만 하기 (스캐너 독점, 카메라 끔)")
     args = ap.parse_args()
@@ -267,8 +269,11 @@ def main():
     if args.no_camera:
         while True:
             time.sleep(60)
+    viewer = Viewer() if args.view else None
+    if viewer:
+        viewer.start()
     BoxWatcher(on_visit_end=judge_visit, on_qr=handle_qr, qr_active=waiting_for_qr,
-               on_box_event=on_box_event).run(show=args.show)
+               on_box_event=on_box_event).run(show=args.show, viewer=viewer)
 
 
 if __name__ == "__main__":

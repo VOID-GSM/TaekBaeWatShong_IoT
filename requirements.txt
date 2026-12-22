@@ -1,0 +1,6 @@
+requests
+evdev
+python-dotenv
+ultralytics
+opencv-python-headless
+# picamera2 는 pip 말고 apt 로 설치 (sudo apt install python3-picamera2)

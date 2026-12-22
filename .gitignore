@@ -1,0 +1,14 @@
+# 비밀번호·토큰
+.env
+.tokens.json
+
+# 촬영 사진 (개인정보)
+snapshots/
+
+# 파이썬
+venv/
+__pycache__/
+
+# AI 모델 (실행 시 내려받음)
+*.pt
+*_ncnn_model/
